@@ -1,8 +1,9 @@
 import type { ReactNode } from "react";
 import { cn } from "@/lib/utils";
 
-/** The page frame: the site's soft cyan wash, a headline with one accented phrase, then the content. */
-export function PageShell({ title, accent, lead, width = "max-w-3xl", children }: {
+/** The student page frame: an eyebrow, a headline with one accented phrase, a lead, then the content. */
+export function PageShell({ eyebrow = "DPVM course", title, accent, lead, width = "max-w-3xl", children }: {
+  eyebrow?: string;
   title: string;
   accent?: string;
   lead?: ReactNode;
@@ -10,16 +11,18 @@ export function PageShell({ title, accent, lead, width = "max-w-3xl", children }
   children: ReactNode;
 }) {
   return (
-    <div className="bg-gradient-to-br from-tint via-background to-background">
-      <div className={cn("mx-auto w-full px-5 pb-16 pt-10 sm:pt-14", width)}>
-        <div className="mb-8 text-center">
-          <h1 className="text-3xl font-bold leading-tight sm:text-4xl">
-            {title} {accent && <span className="text-primary">{accent}</span>}
-          </h1>
-          {lead && <p className="mx-auto mt-3 max-w-xl text-base text-muted-foreground">{lead}</p>}
-        </div>
-        {children}
+    <div className={cn("mx-auto w-full px-5 pt-10 sm:pt-16", width)}>
+      <div className="mb-9 animate-rise text-center">
+        <p className="mb-4 inline-flex items-center gap-2 rounded-full border border-brand/30 bg-surface/80 px-3 py-1 text-xs font-semibold uppercase tracking-[0.12em] text-brand-700 shadow-[var(--shadow-sm)]">
+          <span className="size-1.5 rounded-full bg-brand" aria-hidden />
+          {eyebrow}
+        </p>
+        <h1 className="text-[2rem] font-bold leading-[1.1] sm:text-[2.75rem]">
+          {title} {accent && <span className="bg-gradient-to-r from-brand-600 to-blue bg-clip-text text-transparent">{accent}</span>}
+        </h1>
+        {lead && <p className="mx-auto mt-4 max-w-xl text-[15.5px] leading-relaxed text-muted-foreground">{lead}</p>}
       </div>
+      <div className="animate-rise [animation-delay:80ms]">{children}</div>
     </div>
   );
 }

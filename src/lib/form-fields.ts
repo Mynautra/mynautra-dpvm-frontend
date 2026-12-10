@@ -11,6 +11,9 @@ export type FieldDef = {
   wide?: boolean;
   /** A date that must be after today (a document's expiry): the picker starts from tomorrow. */
   futureOnly?: boolean;
+  /** Checked as a phone number, the same rule as the API. */
+  phone?: boolean;
+  placeholder?: string;
 };
 
 /** Tomorrow as YYYY-MM-DD in UTC, the first expiry date the API accepts. */
@@ -55,8 +58,8 @@ export const SECTIONS: Section[] = [
       { name: "gender", label: "Gender", type: "select", required: true, options: GENDERS },
       { name: "nationality", label: "Nationality", required: true, maxLength: 100, autoComplete: "country-name" },
       {
-        name: "whatsapp", label: "WhatsApp number", type: "tel", required: true, autoComplete: "tel",
-        hint: "With country code, for example +234 801 234 5678",
+        name: "whatsapp", label: "WhatsApp number", type: "tel", required: true, autoComplete: "tel", phone: true,
+        placeholder: "+234 801 234 5678", hint: "Include your country code",
       },
     ],
   },
@@ -102,11 +105,19 @@ export const SECTIONS: Section[] = [
     fields: [
       { name: "nokName", label: "Full name", required: true, maxLength: 200 },
       { name: "nokRelationship", label: "Relationship to you", required: true, maxLength: 100 },
-      { name: "nokPhone", label: "Phone number", type: "tel", required: true },
+      { name: "nokPhone", label: "Phone number", type: "tel", required: true, phone: true, placeholder: "+234 801 234 5678" },
       { name: "nokAddress", label: "Address", type: "textarea", required: true, maxLength: 500, wide: true },
     ],
   },
 ];
+
+/** The booking email: only asked for at booking, it cannot change later. */
+export const EMAIL_FIELD: FieldDef = {
+  name: "email", label: "Email address", type: "email", required: true, maxLength: 254, autoComplete: "email",
+  hint: "Your payment link is sent here", wide: true, placeholder: "you@example.com",
+};
+
+export const POSITION_OTHER_FIELD: FieldDef = { name: "positionOther", label: "Tell us your position", required: true, maxLength: 100, wide: true };
 
 export const ALL_DETAIL_FIELDS = [
   ...SECTIONS.flatMap((s) => s.fields.map((f) => f.name)),
@@ -137,3 +148,34 @@ export function editPayload(now: Values, was: Values): Record<string, unknown> {
   if (now.position !== "OTHER" && body.positionOther === undefined) delete body.positionOther;
   return body;
 }
+
+const PHONE = /^\+?[0-9 ()-]{7,20}$/;
+const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
+/** One field's problem, in the same words the API would use, or "" when it is fine. */
+export function checkField(f: FieldDef, raw: string | undefined): string {
+  const v = (raw ?? "").trim();
+  if (!v) return f.required ? (f.type === "select" ? "Choose an option" : `Enter your ${f.label.toLowerCase()}`) : "";
+  if (f.maxLength && v.length > f.maxLength) return `Use ${f.maxLength} characters or fewer`;
+  if (f.pattern && !new RegExp(`^(?:${f.pattern})$`).test(v)) return f.name === "passportNumber" ? "Enter the passport number without spaces" : "Check this value";
+  if (f.phone && !PHONE.test(v)) return "Enter a valid phone number";
+  if (f.type === "email" && !EMAIL.test(v)) return "Enter a valid email address";
+  if (f.futureOnly && v < tomorrowUtc()) return "This date must be in the future";
+  return "";
+}
+
+/** Check a group of fields: field name -> message, only for fields with a problem. */
+export function checkFields(fields: FieldDef[], values: Values): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const f of fields) {
+    const m = checkField(f, values[f.name]);
+    if (m) out[f.name] = m;
+  }
+  return out;
+}
+
+export function sectionById(id: string): Section {
+  return SECTIONS.find((s) => s.id === id)!;
+}
+
+export const POSITION_LABEL = Object.fromEntries(POSITIONS.map((p) => [p.value, p.label]));

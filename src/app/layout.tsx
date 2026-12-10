@@ -1,9 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Heebo } from "next/font/google";
+import { Bricolage_Grotesque, Figtree, Geist_Mono } from "next/font/google";
 import "./globals.css";
-import { SiteFooter, SiteHeader } from "@/components/site-chrome";
+import { ToastProvider } from "@/components/ui/toast";
 
-const heebo = Heebo({ subsets: ["latin"], variable: "--font-heebo", display: "swap" });
+const figtree = Figtree({ subsets: ["latin"], variable: "--font-figtree", display: "swap" });
+const bricolage = Bricolage_Grotesque({ subsets: ["latin"], variable: "--font-bricolage", display: "swap" });
+const geistMono = Geist_Mono({ subsets: ["latin"], variable: "--font-geist-mono", display: "swap" });
 
 export const metadata: Metadata = {
   title: { default: "DPVM Course Registration | MyNautra", template: "%s | MyNautra" },
@@ -11,15 +13,13 @@ export const metadata: Metadata = {
   robots: { index: false, follow: false },
 };
 
-export const viewport: Viewport = { colorScheme: "light dark" };
+export const viewport: Viewport = { colorScheme: "light", themeColor: "#f4f7f9" };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" className={heebo.variable} suppressHydrationWarning>
-      <body className="flex min-h-dvh flex-col font-sans" suppressHydrationWarning>
-        <SiteHeader />
-        <main className="flex-1">{children}</main>
-        <SiteFooter />
+    <html lang="en" className={`${figtree.variable} ${bricolage.variable} ${geistMono.variable}`} suppressHydrationWarning>
+      <body className="min-h-dvh font-sans" suppressHydrationWarning>
+        <ToastProvider>{children}</ToastProvider>
       </body>
     </html>
   );

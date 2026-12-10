@@ -1,108 +1,154 @@
 @import "tailwindcss";
 
 /*
- * Same system as mynautra.com: shadcn "neutral" tokens on Tailwind v4, Heebo, 0.625rem radius,
- * the cyan brand accent and a deep blue for text that has to be read on white.
+ * DPVM design system, light theme.
+ * Navy ink and navy primary actions, MyNautra cyan as the accent, a cool mist page background and
+ * white surfaces. Bricolage Grotesque for headings, Figtree for text, Geist Mono for ids and money.
  */
-@custom-variant dark (@media (prefers-color-scheme: dark));
 
 :root {
-  --radius: 0.625rem;
-  --background: #ffffff;
-  --foreground: #0a0a0a;
-  --card: #ffffff;
-  --card-foreground: #0a0a0a;
-  --primary: #00c4d1;
-  --primary-foreground: #001928;
-  --secondary: #f5f5f5;
-  --secondary-foreground: #171717;
-  --muted: #f5f5f5;
-  --muted-foreground: #737373;
-  --accent: #e1f4ff;
-  --accent-foreground: #006ca5;
-  --destructive: #e40014;
-  --success: #00875a;
-  --warning: #b75000;
-  --border: #e5e5e5;
-  --input: #e5e5e5;
-  --ring: #00c4d1;
-  --brand-navy: #001928;
-  --brand-blue: #006ca5;
-  --brand-tint: #e1f4ff;
-}
+  --radius: 0.75rem;
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #fafafa;
-    --card: #171717;
-    --card-foreground: #fafafa;
-    --primary: #00c4d1;
-    --primary-foreground: #001928;
-    --secondary: #262626;
-    --secondary-foreground: #fafafa;
-    --muted: #262626;
-    --muted-foreground: #a1a1a1;
-    --accent: #06293b;
-    --accent-foreground: #80e7ee;
-    --destructive: #ff6568;
-    --success: #00d294;
-    --warning: #fcbb00;
-    --border: #ffffff1a;
-    --input: #ffffff26;
-    --ring: #00c4d1;
-    --brand-navy: #fafafa;
-    --brand-blue: #80e7ee;
-    --brand-tint: #06293b;
-  }
+  --background: #f4f7f9;
+  --surface: #ffffff;
+  --surface-2: #f8fafb;
+  --foreground: #0b1d2c;
+  --ink-soft: #33465a;
+  --muted-foreground: #64768a;
+  --border: #e2e8ee;
+  --border-strong: #cfd8e1;
+
+  --navy: #001928;
+  --navy-700: #0b2a40;
+  --brand: #00c4d1;
+  --brand-600: #00a2ae;
+  --brand-700: #007f8a;
+  --brand-50: #e9fbfc;
+  --brand-100: #c9f3f6;
+  --blue: #006ca5;
+  --blue-50: #eaf4fb;
+
+  --success: #0c8a5e;
+  --success-50: #e8f7f0;
+  --warning: #b45309;
+  --warning-50: #fff5e6;
+  --danger: #d0293a;
+  --danger-50: #fdeef0;
+  --violet: #6d4ed8;
+  --violet-50: #f2eefe;
+
+  --ring: #00c4d1;
+  --shadow-sm: 0 1px 2px rgb(11 29 44 / 0.05);
+  --shadow-md: 0 1px 2px rgb(11 29 44 / 0.04), 0 4px 16px -4px rgb(11 29 44 / 0.08);
+  --shadow-lg: 0 2px 4px rgb(11 29 44 / 0.04), 0 16px 40px -12px rgb(11 29 44 / 0.18);
 }
 
 @theme inline {
-  --font-sans: var(--font-heebo), ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-figtree), ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-bricolage), var(--font-figtree), ui-sans-serif, sans-serif;
+  --font-mono: var(--font-geist-mono), ui-monospace, monospace;
+
   --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
   --color-foreground: var(--foreground);
-  --color-card: var(--card);
-  --color-card-foreground: var(--card-foreground);
-  --color-primary: var(--primary);
-  --color-primary-foreground: var(--primary-foreground);
-  --color-secondary: var(--secondary);
-  --color-secondary-foreground: var(--secondary-foreground);
-  --color-muted: var(--muted);
+  --color-ink-soft: var(--ink-soft);
   --color-muted-foreground: var(--muted-foreground);
-  --color-accent: var(--accent);
-  --color-accent-foreground: var(--accent-foreground);
-  --color-destructive: var(--destructive);
-  --color-success: var(--success);
-  --color-warning: var(--warning);
   --color-border: var(--border);
-  --color-input: var(--input);
+  --color-border-strong: var(--border-strong);
+  --color-navy: var(--navy);
+  --color-navy-700: var(--navy-700);
+  --color-brand: var(--brand);
+  --color-brand-600: var(--brand-600);
+  --color-brand-700: var(--brand-700);
+  --color-brand-50: var(--brand-50);
+  --color-brand-100: var(--brand-100);
+  --color-blue: var(--blue);
+  --color-blue-50: var(--blue-50);
+  --color-success: var(--success);
+  --color-success-50: var(--success-50);
+  --color-warning: var(--warning);
+  --color-warning-50: var(--warning-50);
+  --color-danger: var(--danger);
+  --color-danger-50: var(--danger-50);
+  --color-violet: var(--violet);
+  --color-violet-50: var(--violet-50);
   --color-ring: var(--ring);
-  --color-navy: var(--brand-navy);
-  --color-brand: var(--brand-blue);
-  --color-tint: var(--brand-tint);
+
+  --radius-sm: calc(var(--radius) - 6px);
+  --radius-md: calc(var(--radius) - 3px);
   --radius-lg: var(--radius);
-  --radius-md: calc(var(--radius) - 2px);
-  --radius-sm: calc(var(--radius) - 4px);
+  --radius-xl: calc(var(--radius) + 4px);
+  --radius-2xl: calc(var(--radius) + 10px);
+
+  --shadow-soft: var(--shadow-md);
+  --shadow-lift: var(--shadow-lg);
+
+  --animate-rise: rise 0.45s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+  --animate-fade: fade 0.3s ease-out both;
+  --animate-slide-in: slide-in 0.28s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+@keyframes rise {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes fade {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+@keyframes slide-in {
+  from { opacity: 0; transform: translateX(24px); }
+  to { opacity: 1; transform: none; }
 }
 
 @layer base {
   * {
     @apply border-border outline-ring/50;
   }
+  html {
+    color-scheme: light;
+  }
   body {
     @apply bg-background text-foreground antialiased;
+    font-feature-settings: "ss01", "cv11";
   }
-  h1,
-  h2,
-  h3 {
-    @apply text-navy text-balance;
+  h1, h2, h3, h4 {
+    @apply font-display text-navy text-balance tracking-tight;
+  }
+  ::selection {
+    background: var(--brand-100);
   }
 }
 
+/* A faint chart grid for the student pages' backdrop. */
+.chart-grid {
+  background-image:
+    linear-gradient(to right, rgb(0 25 40 / 0.045) 1px, transparent 1px),
+    linear-gradient(to bottom, rgb(0 25 40 / 0.045) 1px, transparent 1px);
+  background-size: 44px 44px;
+  mask-image: radial-gradient(ellipse 80% 60% at 50% 0%, black 30%, transparent 75%);
+}
+
+/* Native dialog backdrop and entrance. */
+dialog::backdrop {
+  background: rgb(0 25 40 / 0.36);
+  backdrop-filter: blur(2px);
+}
+dialog[open] {
+  animation: rise 0.25s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+dialog.sheet[open] {
+  animation: slide-in 0.28s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+
+/* Tabular numbers wherever money and counts line up. */
+.num {
+  font-variant-numeric: tabular-nums;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  *, *::before, *::after {
     animation-duration: 0.01ms !important;
     transition-duration: 0.01ms !important;
   }

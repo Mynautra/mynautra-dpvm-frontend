@@ -1,9 +1,9 @@
 "use client";
 
-import { CheckCircle2, Loader2, XCircle } from "lucide-react";
+import { CheckCircle2, Loader2, SearchX, XCircle, Hourglass } from "lucide-react";
 import { useSearchParams } from "next/navigation";
 import { useEffect, useState } from "react";
-import { Card, CardContent } from "@/components/ui/card";
+import { StatusPanel } from "@/components/link-states";
 import { api } from "@/lib/api";
 import { SUPPORT_EMAIL } from "@/lib/config";
 
@@ -36,22 +36,16 @@ export function PaymentStatus() {
   }, [ref]);
 
   const view = {
-    PENDING: { Icon: Loader2, tone: "text-brand bg-tint", spin: true, title: "Confirming your payment...", body: "This usually takes a few seconds. Please keep this page open." },
-    PAID: { Icon: CheckCircle2, tone: "text-success bg-success/10", spin: false, title: "Payment received", body: "Check your email for the next step: your link to download and send your registration form." },
-    FAILED: { Icon: XCircle, tone: "text-destructive bg-destructive/10", spin: false, title: "This payment did not go through", body: "Use the payment link in your email to try again. You have not been charged for a failed payment." },
-    SLOW: { Icon: CheckCircle2, tone: "text-brand bg-tint", spin: false, title: "We are still confirming", body: "Your confirmation email will follow shortly. You can close this page." },
-    UNKNOWN: { Icon: XCircle, tone: "text-muted-foreground bg-muted", spin: false, title: "We could not find this payment", body: `If you paid, your confirmation email will arrive soon. Otherwise write to ${SUPPORT_EMAIL}.` },
+    PENDING: { icon: <Loader2 className="animate-spin" aria-hidden />, tone: "bg-brand-50 text-brand-700", title: "Confirming your payment...", body: "This usually takes a few seconds. Please keep this page open." },
+    PAID: { icon: <CheckCircle2 aria-hidden />, tone: "bg-success-50 text-success", title: "Payment received", body: "Your place is confirmed. Check your email for the next step: your link to download and send your registration form." },
+    FAILED: { icon: <XCircle aria-hidden />, tone: "bg-danger-50 text-danger", title: "This payment did not go through", body: "Use the payment link in your email to try again. You have not been charged for a failed payment." },
+    SLOW: { icon: <Hourglass aria-hidden />, tone: "bg-blue-50 text-blue", title: "We are still confirming", body: "Your confirmation email will follow shortly. You can close this page." },
+    UNKNOWN: { icon: <SearchX aria-hidden />, tone: "bg-surface-2 text-muted-foreground", title: "We could not find this payment", body: `If you paid, your confirmation email will arrive soon. Otherwise write to ${SUPPORT_EMAIL}.` },
   }[state];
 
   return (
-    <Card>
-      <CardContent className="flex flex-col items-center gap-4 py-12 text-center" role="status" aria-live="polite">
-        <span className={`grid size-14 place-items-center rounded-full ${view.tone}`}>
-          <view.Icon className={`size-7 ${view.spin ? "animate-spin" : ""}`} aria-hidden />
-        </span>
-        <h2 className="text-2xl font-semibold">{view.title}</h2>
-        <p className="max-w-md text-muted-foreground">{view.body}</p>
-      </CardContent>
-    </Card>
+    <div role="status" aria-live="polite">
+      <StatusPanel icon={view.icon} tone={view.tone} title={view.title}>{view.body}</StatusPanel>
+    </div>
   );
 }

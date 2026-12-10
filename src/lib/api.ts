@@ -10,6 +10,8 @@ export type ApiResult<T> = {
   fieldErrors: Record<string, string>;
   /** File problems from the document upload: one entry per rejected file. */
   fileProblems: { code: string; message: string }[];
+  /** List pages: the API's pagination block. */
+  pagination: { page: number; limit: number; totalItems: number; totalPages: number; hasNext: boolean; hasPrev: boolean } | null;
 };
 
 type Options = { token?: string | null; body?: unknown; form?: FormData };
@@ -53,11 +55,12 @@ export async function api<T>(method: string, path: string, opts: Options = {}): 
     data: (json?.data ?? null) as T | null,
     fieldErrors,
     fileProblems,
+    pagination: json?.pagination ?? null,
   };
 }
 
 function failure<T>(status: number, message: string): ApiResult<T> {
-  return { ok: false, status, message, data: null, fieldErrors: {}, fileProblems: [] };
+  return { ok: false, status, message, data: null, fieldErrors: {}, fileProblems: [], pagination: null };
 }
 
 /** What a dead link looks like, the same for pay, edit and submit. */
@@ -95,5 +98,5 @@ export async function downloadFilledForm(token: string): Promise<ApiResult<null>
   a.click();
   a.remove();
   URL.revokeObjectURL(url);
-  return { ok: true, status: 200, message: "", data: null, fieldErrors: {}, fileProblems: [] };
+  return { ok: true, status: 200, message: "", data: null, fieldErrors: {}, fileProblems: [], pagination: null };
 }

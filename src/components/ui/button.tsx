@@ -1,34 +1,46 @@
 import { cva, type VariantProps } from "class-variance-authority";
 import { Loader2 } from "lucide-react";
-import type { ButtonHTMLAttributes } from "react";
+import Link from "next/link";
+import type { ButtonHTMLAttributes, ComponentProps } from "react";
 import { cn } from "@/lib/utils";
 
-const button = cva(
-  "inline-flex items-center justify-center gap-2 whitespace-nowrap rounded-lg text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background disabled:pointer-events-none disabled:opacity-60 [&_svg]:size-4 [&_svg]:shrink-0",
+export const buttonStyles = cva(
+  "inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-[10px] text-sm font-semibold transition-all duration-150 focus-visible:outline-none focus-visible:ring-[3px] focus-visible:ring-ring/40 disabled:pointer-events-none disabled:opacity-55 active:translate-y-px [&_svg]:size-4 [&_svg]:shrink-0",
   {
     variants: {
       variant: {
-        // The site's "Login/Signup" button
-        default: "bg-primary text-primary-foreground hover:bg-primary/90",
-        // The site's "Search now" button
-        dark: "bg-[#001928] text-white hover:bg-[#001928]/90 dark:bg-white dark:text-[#001928] dark:hover:bg-white/90",
-        outline: "border border-input bg-card hover:bg-accent hover:text-accent-foreground",
-        ghost: "hover:bg-accent hover:text-accent-foreground",
-        link: "text-brand underline-offset-4 hover:underline",
+        primary: "bg-navy text-white shadow-[0_1px_0_rgb(255_255_255/0.12)_inset,0_1px_2px_rgb(0_25_40/0.3)] hover:bg-navy-700",
+        brand: "bg-brand text-navy shadow-[0_1px_2px_rgb(0_127_138/0.35)] hover:bg-brand-600 hover:text-white",
+        outline: "border border-border-strong bg-surface text-foreground shadow-[var(--shadow-sm)] hover:border-navy/30 hover:bg-surface-2",
+        ghost: "text-ink-soft hover:bg-navy/[0.05] hover:text-foreground",
+        subtle: "bg-brand-50 text-brand-700 hover:bg-brand-100",
+        danger: "bg-danger text-white shadow-[0_1px_2px_rgb(208_41_58/0.35)] hover:bg-danger/90",
+        "danger-outline": "border border-danger/30 bg-surface text-danger hover:bg-danger-50",
+        link: "h-auto px-0 text-blue underline-offset-4 hover:underline",
       },
-      size: { default: "h-10 px-5", sm: "h-9 px-3.5", lg: "h-12 px-7 text-base" },
+      size: {
+        sm: "h-8 px-3 text-[13px]",
+        md: "h-10 px-4",
+        lg: "h-12 px-6 text-[15px]",
+        icon: "size-9 p-0",
+      },
     },
-    defaultVariants: { variant: "default", size: "default" },
+    defaultVariants: { variant: "primary", size: "md" },
   },
 );
 
-type Props = ButtonHTMLAttributes<HTMLButtonElement> & VariantProps<typeof button> & { loading?: boolean };
+type Variants = VariantProps<typeof buttonStyles>;
+type Props = ButtonHTMLAttributes<HTMLButtonElement> & Variants & { loading?: boolean };
 
-export function Button({ className, variant, size, loading, disabled, children, ...props }: Props) {
+export function Button({ className, variant, size, loading, disabled, children, type = "button", ...props }: Props) {
   return (
-    <button className={cn(button({ variant, size }), className)} disabled={disabled || loading} {...props}>
+    <button type={type} className={cn(buttonStyles({ variant, size }), className)} disabled={disabled || loading} {...props}>
       {loading && <Loader2 className="animate-spin" aria-hidden />}
       {children}
     </button>
   );
+}
+
+export function ButtonLink({ className, variant, size, ...props }: ComponentProps<typeof Link> & Variants) {
+  return <Link className={cn(buttonStyles({ variant, size }), className)} {...props} />;
 }

@@ -9,7 +9,8 @@ export default function RegisterPage() {
     <PageShell
       title="Register for the"
       accent="DPVM course"
-      lead="Tell us about yourself once. After you pay, we fill in your registration form for you, and you only need to sign it."
+      lead="Eight short steps, about five minutes. After you pay, we fill in your registration form for you, and you only need to sign it."
+      width="max-w-5xl"
     >
       <BookingForm />
     </PageShell>

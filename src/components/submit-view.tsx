@@ -1,11 +1,11 @@
 "use client";
 
-import { CheckCircle2, Download, FileCheck2, FileUp, X } from "lucide-react";
+import { CalendarClock, Check, CheckCircle2, Download, FileCheck2, PenLine, UploadCloud, X } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
-import { LinkProblemCard, Loading, MissingToken } from "@/components/link-states";
+import { LinkProblemCard, Loading, MissingToken, StatusPanel } from "@/components/link-states";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
-import { Card, CardContent } from "@/components/ui/card";
+import { Card } from "@/components/ui/card";
 import { api, downloadFilledForm, linkProblem, type LinkProblem } from "@/lib/api";
 import { formatBytes, formatDate } from "@/lib/format";
 import type { FileProblem, SubmitDetails } from "@/lib/types";
@@ -92,99 +92,123 @@ export function SubmitView() {
   if (!d) return <Loading />;
 
   if (sent) {
-    return (
-      <Card>
-        <CardContent className="flex flex-col items-center gap-4 py-12 text-center">
-          <span className="grid size-14 place-items-center rounded-full bg-success/10 text-success"><CheckCircle2 className="size-7" aria-hidden /></span>
-          <h2 className="text-2xl font-semibold">Documents received</h2>
-          <p className="max-w-md text-muted-foreground">{sent}</p>
-        </CardContent>
-      </Card>
-    );
+    return <StatusPanel icon={<CheckCircle2 aria-hidden />} tone="bg-success-50 text-success" title="Documents received">{sent}</StatusPanel>;
   }
+
+  const added = d.files.filter((x) => files[x.field]).length;
 
   return (
     <div className="space-y-5">
-      <p className="text-center text-sm text-muted-foreground">
-        Hello {d.firstName}. Send your documents by <strong className="text-foreground">{formatDate(d.windowEndsAt)}</strong>.
-      </p>
-
-      <Step n={1} title="Download your filled form" done={downloaded}>
-        <p className="text-sm text-muted-foreground">We have filled in your details. You only need to add the date, answer the three declarations and sign.</p>
-        <Button variant="dark" onClick={download} loading={downloading} className="mt-4"><Download /> Download your filled form</Button>
-        {downloadError && <Alert variant="error" className="mt-3">{downloadError}</Alert>}
-      </Step>
-
-      <Step n={2} title="Date it, answer the declarations and sign">
-        <p className="text-sm text-muted-foreground">
-          Open the PDF on your computer or phone, type the date, choose Yes or No for each declaration and add your signature.
-          You can also print it, sign by hand and scan it. Please do not edit anything else.
+      <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-surface px-5 py-3.5 shadow-[var(--shadow-sm)]">
+        <p className="text-sm text-ink-soft">Hello {d.firstName} · <span className="text-muted-foreground">{d.intake.label}</span></p>
+        <p className="inline-flex items-center gap-1.5 rounded-full bg-warning-50 px-3 py-1 text-[13px] font-semibold text-warning">
+          <CalendarClock className="size-3.5" aria-hidden /> Send by {formatDate(d.windowEndsAt)}
         </p>
-      </Step>
+      </div>
 
-      <Step n={3} title="Upload your three documents">
-        <form onSubmit={submit} className="mt-4 space-y-4">
-          {d.files.map((x) => (
-            <FilePicker key={x.field} label={x.label} field={x.field} file={files[x.field]} error={fileErrors[x.field]}
-              accept={d.accepted.map((a) => TYPES[a] ?? "").join(",")} onPick={(f) => pick(x.field, f)} />
-          ))}
-          <p className="text-xs text-muted-foreground">
-            {d.accepted.join(", ")} only, up to {formatBytes(d.limits.maxFileBytes)} each. iPhone HEIC photos are not accepted: switch the camera to
-            &ldquo;Most Compatible&rdquo; or share as JPG.
-          </p>
-          {problems.length > 0 && (
-            <Alert variant="error" title="We could not accept your documents">
-              <ul className="list-disc space-y-1 pl-4">{problems.map((p, i) => <li key={i}>{p.message}</li>)}</ul>
-              <p className="mt-2">Fix the file and send all three again.</p>
-            </Alert>
-          )}
-          {formError && <Alert variant="error">{formError}</Alert>}
-          <Button type="submit" size="lg" loading={busy}><FileUp /> {busy ? "Uploading..." : "Send documents"}</Button>
-        </form>
-      </Step>
+      <Card className="overflow-hidden">
+        <ol>
+          <Step n={1} title="Download your filled form" done={downloaded} icon={<Download />}>
+            <p>We have filled in your details and the declarations you ticked when you booked. You only need to add the date and sign.</p>
+            <Button variant={downloaded ? "outline" : "primary"} onClick={download} loading={downloading} className="mt-4">
+              <Download /> {downloaded ? "Download again" : "Download your form (PDF)"}
+            </Button>
+            {downloadError && <Alert variant="error" className="mt-3">{downloadError}</Alert>}
+          </Step>
+
+          <Step n={2} title="Date it and sign" icon={<PenLine />}>
+            <p>
+              Open the PDF on your computer or phone, type the date and add your signature.
+              You can also print it, sign by hand and scan it. Please do not edit anything else.
+            </p>
+          </Step>
+
+          <Step n={3} title="Upload your three documents" done={added === d.files.length} icon={<UploadCloud />} last>
+            <form onSubmit={submit} className="mt-4 space-y-3">
+              {d.files.map((x) => (
+                <DropZone key={x.field} label={x.label} field={x.field} file={files[x.field]} error={fileErrors[x.field]}
+                  accept={d.accepted.map((a) => TYPES[a] ?? "").join(",")} onPick={(f) => pick(x.field, f)} />
+              ))}
+              <p className="text-xs text-muted-foreground">
+                {d.accepted.join(", ")} only, up to {formatBytes(d.limits.maxFileBytes)} each. iPhone HEIC photos are not accepted: switch the camera to
+                &ldquo;Most Compatible&rdquo; or share as JPG.
+              </p>
+              {problems.length > 0 && (
+                <Alert variant="error" title="We could not accept your documents">
+                  <ul className="list-disc space-y-1 pl-4">{problems.map((p, i) => <li key={i}>{p.message}</li>)}</ul>
+                  <p className="mt-2">Fix the file and send all three again.</p>
+                </Alert>
+              )}
+              {formError && <Alert variant="error">{formError}</Alert>}
+              <div className="flex flex-wrap items-center gap-3 pt-2">
+                <Button type="submit" variant="brand" size="lg" loading={busy}><UploadCloud /> {busy ? "Uploading..." : "Send documents"}</Button>
+                <span className="num text-[13px] text-muted-foreground">{added} of {d.files.length} added</span>
+              </div>
+            </form>
+          </Step>
+        </ol>
+      </Card>
     </div>
   );
 }
 
-function Step({ n, title, done, children }: { n: number; title: string; done?: boolean; children: React.ReactNode }) {
+function Step({ n, title, done, icon, last, children }: { n: number; title: string; done?: boolean; icon: React.ReactNode; last?: boolean; children: React.ReactNode }) {
   return (
-    <Card>
-      <CardContent className="flex gap-4 p-5 sm:p-6">
-        <span className={cn("grid size-9 shrink-0 place-items-center rounded-full text-sm font-bold", done ? "bg-success text-white" : "bg-primary text-primary-foreground")}>
-          {done ? <CheckCircle2 className="size-5" aria-hidden /> : n}
-        </span>
-        <div className="min-w-0 flex-1">
-          <h2 className="text-lg font-semibold">{title}</h2>
-          <div className="mt-1">{children}</div>
-        </div>
-      </CardContent>
-    </Card>
+    <li className={cn("relative flex gap-4 px-5 py-6 sm:px-8", !last && "border-b border-border")}>
+      <div className="hidden flex-col items-center sm:flex">
+        <StepIcon done={done} icon={icon} />
+      </div>
+      <div className="min-w-0 flex-1 pt-0.5">
+        <p className="flex items-center gap-2.5 text-xs font-semibold uppercase tracking-[0.1em] text-muted-foreground">
+          <span className="sm:hidden"><StepIcon done={done} icon={icon} small /></span>Step {n}
+        </p>
+        <h2 className="mt-0.5 text-lg font-semibold">{title}</h2>
+        <div className="mt-1.5 text-sm leading-relaxed text-muted-foreground">{children}</div>
+      </div>
+    </li>
   );
 }
 
-function FilePicker({ label, field, file, error, accept, onPick }: {
+function StepIcon({ done, icon, small }: { done?: boolean; icon: React.ReactNode; small?: boolean }) {
+  return (
+    <span className={cn("grid shrink-0 place-items-center rounded-xl transition-colors", small ? "size-8 [&_svg]:size-4" : "size-10 [&_svg]:size-[18px]",
+      done ? "bg-success text-white" : "bg-brand-50 text-brand-700")}>
+      {done ? <Check strokeWidth={3} aria-hidden /> : icon}
+    </span>
+  );
+}
+
+function DropZone({ label, field, file, error, accept, onPick }: {
   label: string; field: string; file?: File; error?: string; accept: string; onPick: (f: File | undefined) => void;
 }) {
   const input = useRef<HTMLInputElement>(null);
+  const [over, setOver] = useState(false);
   return (
     <div>
-      <p className="mb-1.5 text-sm font-medium text-navy">{label} <span className="text-destructive" aria-hidden>*</span></p>
       <input ref={input} id={`file-${field}`} type="file" accept={accept} className="sr-only" aria-invalid={error ? true : undefined}
-        onChange={(e) => onPick(e.target.files?.[0])} />
+        aria-label={label} onChange={(e) => onPick(e.target.files?.[0])} />
       <label htmlFor={`file-${field}`}
-        className={cn("flex min-h-14 cursor-pointer items-center gap-3 rounded-lg border border-dashed bg-card px-4 py-3 text-sm transition-colors hover:bg-accent focus-within:ring-2 focus-within:ring-ring",
-          error && "border-destructive", file && "border-solid border-success/40")}>
-        {file ? <FileCheck2 className="size-5 shrink-0 text-success" aria-hidden /> : <FileUp className="size-5 shrink-0 text-muted-foreground" aria-hidden />}
-        <span className="min-w-0 flex-1 truncate">{file ? file.name : "Choose a file"}</span>
-        {file && <span className="text-xs text-muted-foreground">{formatBytes(file.size)}</span>}
+        onDragOver={(e) => { e.preventDefault(); setOver(true); }}
+        onDragLeave={() => setOver(false)}
+        onDrop={(e) => { e.preventDefault(); setOver(false); const f = e.dataTransfer.files?.[0]; if (f) onPick(f); }}
+        className={cn("flex min-h-16 cursor-pointer items-center gap-3.5 rounded-xl border-[1.5px] px-4 py-3 text-sm transition-all focus-within:ring-[3px] focus-within:ring-brand/25",
+          file ? "border-solid border-success/40 bg-success-50/50" : "border-dashed border-border-strong bg-surface hover:border-brand-600 hover:bg-brand-50/40",
+          over && "border-brand-600 bg-brand-50", error && "border-danger/60")}>
+        <span className={cn("grid size-9 shrink-0 place-items-center rounded-lg", file ? "bg-success/10 text-success" : "bg-surface-2 text-muted-foreground")}>
+          {file ? <FileCheck2 className="size-[18px]" aria-hidden /> : <UploadCloud className="size-[18px]" aria-hidden />}
+        </span>
+        <span className="min-w-0 flex-1">
+          <span className="block font-semibold text-navy">{label} <span className="text-danger" aria-hidden>*</span></span>
+          <span className="block truncate text-[13px] text-muted-foreground">{file ? `${file.name} · ${formatBytes(file.size)}` : <><span className="sm:hidden">Tap to choose a file</span><span className="hidden sm:inline">Drop a file here or click to choose</span></>}</span>
+        </span>
         {file && (
-          <button type="button" className="rounded p-1 text-muted-foreground hover:text-foreground" aria-label={`Remove ${label}`}
+          <button type="button" className="rounded-md p-1.5 text-muted-foreground hover:bg-navy/5 hover:text-foreground" aria-label={`Remove ${label}`}
             onClick={(e) => { e.preventDefault(); if (input.current) input.current.value = ""; onPick(undefined); }}>
             <X className="size-4" />
           </button>
         )}
       </label>
-      {error && <p className="mt-1 text-xs text-destructive">{error}</p>}
+      {error && <p className="mt-1.5 text-[13px] font-medium text-danger">{error}</p>}
     </div>
   );
 }
