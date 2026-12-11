@@ -7,7 +7,7 @@ import { useState } from "react";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Field } from "@/components/ui/field";
-import { Input } from "@/components/ui/input";
+import { Input, PasswordInput } from "@/components/ui/input";
 import { api } from "@/lib/api";
 
 /** Super-admin sign-in. The API sets HttpOnly session cookies; nothing is stored by this page. */
@@ -71,7 +71,7 @@ export function LoginForm() {
               <Input id="email" type="email" autoComplete="username" value={email} onChange={(e) => setEmail(e.target.value)} autoFocus />
             </Field>
             <Field id="password" label="Password">
-              <Input id="password" type="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
+              <PasswordInput id="password" autoComplete="current-password" value={password} onChange={(e) => setPassword(e.target.value)} />
             </Field>
             {error && <Alert variant="error">{error}</Alert>}
             <Button type="submit" size="lg" className="w-full" loading={busy}>{busy ? "Signing in..." : <>Sign in <ArrowRight /></>}</Button>
