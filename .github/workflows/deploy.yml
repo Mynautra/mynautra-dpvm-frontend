@@ -3,9 +3,9 @@
 #   push to main      -> production deployment (dpvm.mynautra.com once the domain is attached)
 #   pull request      -> preview deployment, its URL posted in the run summary
 #
-# Why not Vercel's own Git integration: the Vercel team is on the Hobby plan, which blocks deployments of a private
-# repository whose commit author is not the Vercel account owner. A CLI deployment made with a token is not checked
-# against the commit author.
+# The Vercel team is on the Hobby plan, which blocks deployments when the commit author is not the Vercel account
+# owner and the repository is private (this applies to CLI deployments too, which carry the commit details). The
+# repository is public for that reason. The workflow deploys with the CLI so the build runs after a type check.
 #
 # Needs one repository secret, VERCEL_TOKEN (Vercel -> Account Settings -> Tokens, scoped to the "mynautra's
 # projects" team). The build reads its settings (API_URL, Turnstile site key, support email) from the Vercel project
