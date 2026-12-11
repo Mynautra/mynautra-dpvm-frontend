@@ -1,0 +1,8 @@
+# Never upload local settings: the build takes its settings from the Vercel project.
+.env*
+!.env.example
+.vercel
+.next
+node_modules
+*.tsbuildinfo
+.code-review-graph
