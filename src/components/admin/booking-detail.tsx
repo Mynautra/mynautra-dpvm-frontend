@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  ArrowLeft, Ban, Check, CircleDollarSign, Download, FileText, History, Mail, MailPlus, Pause, Pencil, Play, RotateCcw,
+  ArrowLeft, Ban, Check, CircleDollarSign, Download, FileText, History, Mail, MailPlus, Pause, Pencil, RotateCcw,
   Send, ShieldOff, Undo2, UploadCloud, BellRing,
 } from "lucide-react";
 import Link from "next/link";
@@ -123,7 +123,7 @@ export function BookingDetailView({ id }: { id: string }) {
             {tab === "details" && <Details b={b} />}
             {tab === "payments" && <Payments b={b} onRefund={setRefund} />}
             {tab === "documents" && <Documents b={b} />}
-            {tab === "school" && <SchoolSends b={b} onHold={setHold} onReleased={done("Send released")} />}
+            {tab === "school" && <SchoolSends b={b} onHold={setHold} onReleased={done("Sending to the school")} />}
             {tab === "history" && <Timeline b={b} />}
           </div>
         </div>
@@ -164,7 +164,7 @@ export function BookingDetailView({ id }: { id: string }) {
       <RefundDialog attempt={refund} onClose={() => setRefund(null)} onDone={done("Refund started")} />
       <ReasonDialog open={hold !== null} onClose={() => setHold(null)} icon={<Pause />}
         title="Hold this school send?" confirmLabel="Hold send" placeholder="For example: checking the CoC scan before it goes out"
-        description="The documents will not go to the school until you release the send."
+        description="The documents will not go to the school until you press Send to school."
         run={(reason) => adminApi("POST", `/deliveries/${hold}/hold`, { reason })} onDone={done("Send held")} />
       <EditBookingSheet open={action === "edit"} booking={b} onClose={() => setAction(null)} onSaved={() => { toast({ kind: "success", title: "Details saved" }); reload(); }} />
     </>
@@ -380,7 +380,7 @@ function SchoolSends({ b, onHold, onReleased }: { b: BookingDetail; onHold: (id:
     const r = await adminApi("POST", `/deliveries/${id}/release`);
     setBusy(null);
     if (r.ok) onReleased(r);
-    else toast({ kind: "error", title: "Could not release the send", body: r.message });
+    else toast({ kind: "error", title: "Could not send to the school", body: r.message });
   }
   return (
     <Card className="overflow-hidden">
@@ -399,7 +399,7 @@ function SchoolSends({ b, onHold, onReleased }: { b: BookingDetail; onHold: (id:
               <Td className="text-[13px] text-muted-foreground">{d.sentAt ? dateTime(d.sentAt) : "—"}</Td>
               <Td className="text-right">
                 {d.status === "SCHEDULED" ? <Button size="sm" variant="outline" onClick={() => onHold(d.id)}><Pause /> Hold</Button>
-                  : d.status === "HELD" ? <Button size="sm" variant="subtle" loading={busy === d.id} onClick={() => release(d.id)}>{busy !== d.id && <Play />} Release</Button>
+                  : d.status === "HELD" ? <Button size="sm" variant="subtle" loading={busy === d.id} onClick={() => release(d.id)}>{busy !== d.id && <Send />} Send to school</Button>
                     : <span className="text-muted-foreground/60">—</span>}
               </Td>
             </Tr>

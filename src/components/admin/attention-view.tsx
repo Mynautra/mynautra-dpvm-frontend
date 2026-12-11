@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, Copy, ExternalLink, FileWarning, MailPlus, MailWarning, Play, RefreshCw, Send, Undo2 } from "lucide-react";
+import { CheckCircle2, Copy, ExternalLink, FileWarning, MailPlus, MailWarning, RefreshCw, Send, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { RefundDialog } from "@/components/admin/booking-detail";
@@ -84,7 +84,7 @@ export function AttentionView() {
               </Table>
             </Section>
 
-            <Section icon={<Send />} title="School sends" description="Failed, skipped, held, or more than an hour late." count={s.deliveries.length}>
+            <Section icon={<Send />} title="School sends" description="Failed, skipped, held (waiting for you to send), or more than an hour late." count={s.deliveries.length}>
               <Table>
                 <THead><tr><Th>Send</Th><Th>Status</Th><Th>Problem</Th><Th>Due</Th><Th className="text-right">Fix</Th></tr></THead>
                 <tbody>{s.deliveries.map((d) => (
@@ -94,7 +94,7 @@ export function AttentionView() {
                     <Td className="max-w-xs truncate text-[13px] text-danger" title={d.lastError ?? ""}>{d.lastError ?? "—"}</Td>
                     <Td className="text-muted-foreground">{ago(d.dueAt)}</Td>
                     <Td className="text-right"><Row bookingId={d.bookingId}>
-                      {d.status === "HELD" && <Button size="sm" variant="subtle" loading={busy === d.deliveryId} onClick={() => act(d.deliveryId, `/admin/dpvm/deliveries/${d.deliveryId}/release`, "Send released")}><Play /> Release</Button>}
+                      {d.status === "HELD" && <Button size="sm" variant="subtle" loading={busy === d.deliveryId} onClick={() => act(d.deliveryId, `/admin/dpvm/deliveries/${d.deliveryId}/release`, "Sending to the school")}><Send /> Send to school</Button>}
                     </Row></Td>
                   </Tr>
                 ))}</tbody>
