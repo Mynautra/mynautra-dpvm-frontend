@@ -1,0 +1,64 @@
+# Builds and deploys the DPVM frontend to Vercel with the Vercel CLI.
+#
+#   push to main      -> production deployment (dpvm.mynautra.com once the domain is attached)
+#   pull request      -> preview deployment, its URL posted in the run summary
+#
+# Why not Vercel's own Git integration: the Vercel team is on the Hobby plan, which blocks deployments of a private
+# repository whose commit author is not the Vercel account owner. A CLI deployment made with a token is not checked
+# against the commit author.
+#
+# Needs one repository secret, VERCEL_TOKEN (Vercel -> Account Settings -> Tokens, scoped to the "mynautra's
+# projects" team). The build reads its settings (API_URL, Turnstile site key, support email) from the Vercel project
+# through `vercel pull`, so none of them live in this repository.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-${{ github.event_name == 'push' && 'production' || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  # Not secrets: they only name the team and project the token is allowed to deploy to.
+  VERCEL_ORG_ID: team_Eu3EPRcbDNfkZcfASiIQs1rs
+  VERCEL_PROJECT_ID: prj_Jl9vcczxkp0uFtYOjl1dKsimKx2C
+  VERCEL_CLI: vercel@56.5.0
+
+jobs:
+  deploy:
+    name: ${{ github.event_name == 'push' && 'Production' || 'Preview' }}
+    runs-on: ubuntu-latest
+    environment: ${{ github.event_name == 'push' && 'production' || 'preview' }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install
+        run: npm ci
+
+      - name: Type check
+        run: npm run typecheck
+
+      - name: Pull the Vercel project settings
+        run: npx --yes "$VERCEL_CLI" pull --yes --environment=${{ github.event_name == 'push' && 'production' || 'preview' }} --token="${{ secrets.VERCEL_TOKEN }}"
+
+      - name: Build
+        run: npx --yes "$VERCEL_CLI" build ${{ github.event_name == 'push' && '--prod' || '' }} --token="${{ secrets.VERCEL_TOKEN }}"
+
+      - name: Deploy
+        id: deploy
+        run: |
+          url=$(npx --yes "$VERCEL_CLI" deploy --prebuilt ${{ github.event_name == 'push' && '--prod' || '' }} --token="${{ secrets.VERCEL_TOKEN }}")
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+          echo "Deployed: $url" >> "$GITHUB_STEP_SUMMARY"
