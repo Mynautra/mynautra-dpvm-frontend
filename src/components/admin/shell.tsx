@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  BellRing, CalendarRange, ChevronDown, CreditCard, LayoutDashboard, Loader2, LogOut, Menu, ShieldAlert, SlidersHorizontal, Users, X,
+  BellRing, CalendarRange, ChevronDown, CreditCard, LayoutDashboard, Loader2, LogOut, Menu, School, ShieldAlert, SlidersHorizontal, Users, X,
 } from "lucide-react";
 import Image from "next/image";
 import Link from "next/link";
@@ -19,6 +19,7 @@ const NAV = [
   { href: "/admin/payments", label: "Payments", Icon: CreditCard },
   { href: "/admin/intakes", label: "Course months", Icon: CalendarRange },
   { href: "/admin/gateways", label: "Fees & gateways", Icon: SlidersHorizontal },
+  { href: "/admin/settings", label: "School emails", Icon: School },
   { href: "/admin/attention", label: "Needs attention", Icon: BellRing, attention: true },
 ];
 
@@ -27,7 +28,7 @@ export const useAttention = () => useContext(AttentionCtx);
 
 export function stuckCount(s: Stuck | null) {
   if (!s) return 0;
-  return s.paymentEmailsNotSent.length + s.confirmationEmailsNotSent.length + s.deliveries.length + s.filesWaitingForScan.length + s.cleanButNeverScheduled.length;
+  return s.paymentEmailsNotSent.length + s.confirmationEmailsNotSent.length + s.deliveries.length + s.filesWaitingForScan.length + s.cleanButNeverScheduled.length + (s.changesRequested?.length ?? 0);
 }
 
 /** The console frame. Only a signed-in super admin gets past the gate. */

@@ -1,6 +1,6 @@
 "use client";
 
-import { CheckCircle2, Copy, ExternalLink, FileWarning, MailPlus, MailWarning, RefreshCw, Send, Undo2 } from "lucide-react";
+import { CheckCircle2, Copy, ExternalLink, FileWarning, MailPlus, MailWarning, MessageSquareWarning, RefreshCw, Send, Undo2 } from "lucide-react";
 import Link from "next/link";
 import { useState, type ReactNode } from "react";
 import { RefundDialog } from "@/components/admin/booking-detail";
@@ -50,6 +50,22 @@ export function AttentionView() {
             body="Every email, payment, scan and school send has gone through. This page checks again whenever you open it." /></Card>
         ) : (
           <div className="space-y-6">
+            <Section icon={<MessageSquareWarning />} title="Problems reported by students"
+              description="The student said something is wrong with the generated form instead of approving it. Contact them, then open the booking to ask them to review again."
+              count={s.changesRequested?.length ?? 0}>
+              <Table>
+                <THead><tr><Th>Student</Th><Th>What they wrote</Th><Th>Reported</Th><Th className="text-right">Open</Th></tr></THead>
+                <tbody>{(s.changesRequested ?? []).map((b) => (
+                  <Tr key={b.bookingId}>
+                    <Td><Person name={b.name} email={b.email} /><span className="block text-[12.5px] text-muted-foreground">WhatsApp {b.whatsapp}</span></Td>
+                    <Td className="max-w-sm whitespace-pre-line text-[13px] text-ink-soft">{b.reason ?? "—"}</Td>
+                    <Td className="text-muted-foreground">{ago(b.reportedAt)}</Td>
+                    <Td className="text-right"><Row bookingId={b.bookingId} /></Td>
+                  </Tr>
+                ))}</tbody>
+              </Table>
+            </Section>
+
             <Section icon={<MailWarning />} title="Payment emails not sent" description="Booked, but the email with the payment link was not confirmed as sent." count={s.paymentEmailsNotSent.length}>
               <Table>
                 <THead><tr><Th>Student</Th><Th>Status</Th><Th>Tries</Th><Th>Booked</Th><Th className="text-right">Fix</Th></tr></THead>
@@ -67,7 +83,7 @@ export function AttentionView() {
               </Table>
             </Section>
 
-            <Section icon={<MailWarning />} title="Payment received emails not sent" description="Paid, but the email with the form and upload link was not confirmed as sent." count={s.confirmationEmailsNotSent.length}>
+            <Section icon={<MailWarning />} title="Payment received emails not sent" description="Paid, but the email with the link to review and approve the form was not confirmed as sent." count={s.confirmationEmailsNotSent.length}>
               <Table>
                 <THead><tr><Th>Student</Th><Th>Status</Th><Th>Tries</Th><Th>Paid</Th><Th className="text-right">Fix</Th></tr></THead>
                 <tbody>{s.confirmationEmailsNotSent.map((b) => (

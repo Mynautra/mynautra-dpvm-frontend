@@ -6,7 +6,7 @@ import { api, type ApiResult } from "@/lib/api";
 
 // ---- types: what the admin API returns ---------------------------------------
 
-export type BookingStatus = "PENDING_PAYMENT" | "PAID" | "SUBMITTED" | "SENT" | "CANCELLED" | "REFUNDED" | "EXPIRED";
+export type BookingStatus = "PENDING_PAYMENT" | "PAID" | "CHANGES_REQUESTED" | "SUBMITTED" | "SENT" | "CANCELLED" | "REFUNDED" | "EXPIRED";
 export type AttemptStatus = "OPEN" | "SUCCEEDED" | "EXPIRED" | "FAILED" | "PARTIALLY_REFUNDED" | "REFUNDED";
 export type GatewayName = "STRIPE" | "PAYSTACK";
 
@@ -67,7 +67,7 @@ export type PaymentAttempt = {
 
 export type DpvmFile = {
   id: string;
-  kind: "FORM" | "COC" | "PASSPORT";
+  kind: "FORM" | "COC" | "PASSPORT" | "SIGNATURE";
   mimeType: string;
   sizeBytes: number;
   status: string;
@@ -112,7 +112,21 @@ export type BookingDetail = Record<string, unknown> & {
   alternativeIntake: { id: string; label: string; startsOn?: string } | null;
   statusEvents: { id: string; fromStatus: string | null; toStatus: string; actor: string; actorUserId: string | null; note: string | null; createdAt: string }[];
   paymentAttempts: PaymentAttempt[];
-  submissions: { id: string; attemptNo: number; submittedAt: string; supersededAt: string | null; files: DpvmFile[] }[];
+  submissions: {
+    id: string;
+    attemptNo: number;
+    submittedAt: string;
+    supersededAt: string | null;
+    /** How the student gave the signature, for submissions made at booking. */
+    signatureMethod: "DRAWN" | "UPLOADED" | null;
+    /** When the student approved the generated form, and the fingerprint of that exact PDF. */
+    approvedAt: string | null;
+    approvedFormSha256: string | null;
+    /** The student's "something is wrong" report. */
+    rejectedAt: string | null;
+    rejectionReason: string | null;
+    files: DpvmFile[];
+  }[];
   deliveries: Delivery[];
   reminders: { id: string; kind: string; dueAt: string; sentAt: string | null; cancelledAt: string | null }[];
 };
@@ -166,7 +180,23 @@ export type Stuck = {
   deliveries: { deliveryId: string; bookingId: string; sequence: number; status: string; dueAt: string; attempts: number; lastError: string | null; heldAt: string | null }[];
   filesWaitingForScan: { fileId: string; bookingId: string; kind: string; status: string; detail: string | null; since: string }[];
   cleanButNeverScheduled: { submissionId: string; bookingId: string; submittedAt: string }[];
+  changesRequested: (Omit<StuckStudent, "attempts"> & { whatsapp: string; reportedAt: string | null; reason: string | null })[];
   limitPerList: number;
+};
+
+export type SchoolSettings = {
+  emailTo: string | null;
+  emailCc: string[];
+  sendMode: "AUTO" | "MANUAL";
+  /** Wait between approval and an automatic send, in force now (seconds). */
+  sendDelaySeconds: number;
+  /** The server's setting (DPVM_SEND_GRACE_SECONDS), used while sendDelayCustom is false. */
+  defaultSendDelaySeconds: number;
+  sendDelayCustom: boolean;
+  /** "server": nothing saved in the console yet, the server's settings apply. */
+  source: "console" | "server";
+  updatedAt: string | null;
+  updatedBy: string | null;
 };
 
 // ---- calling the API ---------------------------------------------------------
@@ -217,8 +247,9 @@ export function query(params: Record<string, string | number | undefined | null>
 
 export const BOOKING_STATUS: Record<BookingStatus, { label: string; tone: Tone }> = {
   PENDING_PAYMENT: { label: "Awaiting payment", tone: "warning" },
-  PAID: { label: "Paid", tone: "blue" },
-  SUBMITTED: { label: "Documents in", tone: "violet" },
+  PAID: { label: "Paid, to approve", tone: "blue" },
+  CHANGES_REQUESTED: { label: "Problem reported", tone: "danger" },
+  SUBMITTED: { label: "Approved", tone: "violet" },
   SENT: { label: "Sent to school", tone: "success" },
   CANCELLED: { label: "Cancelled", tone: "neutral" },
   REFUNDED: { label: "Refunded", tone: "danger" },
@@ -253,7 +284,7 @@ export const FILE_STATUS: Record<string, { label: string; tone: Tone }> = {
   DELETED: { label: "Deleted", tone: "neutral" },
 };
 
-export const FILE_KIND: Record<string, string> = { FORM: "Registration form", COC: "Certificate of Competency", PASSPORT: "Passport page" };
+export const FILE_KIND: Record<string, string> = { FORM: "Registration form", COC: "Certificate of Competency", PASSPORT: "Passport page", SIGNATURE: "Signature" };
 
 export function statusOf<T extends string>(map: Record<string, { label: string; tone: Tone }>, s: T) {
   return map[s] ?? { label: s.replace(/_/g, " ").toLowerCase().replace(/^\w/, (c) => c.toUpperCase()), tone: "neutral" as Tone };

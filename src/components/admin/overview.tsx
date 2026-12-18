@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  ArrowRight, ArrowUpRight, BellRing, CalendarRange, CheckCircle2, Copy, MailWarning, PoundSterling, RefreshCw, Send, Users, Wallet,
+  ArrowRight, ArrowUpRight, BellRing, CalendarRange, CheckCircle2, Copy, MailWarning, MessageSquareWarning, PoundSterling, RefreshCw, Send, Users, Wallet,
 } from "lucide-react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -20,6 +20,7 @@ import { cn } from "@/lib/utils";
 const BAR: Record<BookingStatus, string> = {
   PENDING_PAYMENT: "bg-warning",
   PAID: "bg-blue",
+  CHANGES_REQUESTED: "bg-danger/70",
   SUBMITTED: "bg-violet",
   SENT: "bg-success",
   CANCELLED: "bg-navy/25",
@@ -36,11 +37,12 @@ export function OverviewView() {
 
   const count = (s: BookingStatus) => o?.bookings[s] ?? 0;
   const total = o ? Object.values(o.bookings).reduce((a, b) => a + (b ?? 0), 0) : 0;
-  const placed = count("PAID") + count("SUBMITTED") + count("SENT");
+  const placed = count("PAID") + count("CHANGES_REQUESTED") + count("SUBMITTED") + count("SENT");
   const main = o?.payments.money[0];
   const reload = () => { ov.reload(); recent.reload(); stuck.reload(); };
 
   const attention = [
+    { label: "Problems reported by students", n: stuck.data?.changesRequested?.length ?? 0, Icon: MessageSquareWarning },
     { label: "Payment emails not sent", n: o?.emails.paymentNotSent ?? 0, Icon: MailWarning },
     { label: "Confirmation emails not sent", n: o?.emails.confirmationNotSent ?? 0, Icon: MailWarning },
     { label: "Duplicate payments to refund", n: o?.payments.duplicatesNeedingRefund ?? 0, Icon: Copy },

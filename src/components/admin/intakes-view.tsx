@@ -17,7 +17,7 @@ import { useToast } from "@/components/ui/toast";
 import { adminApi, shortDate, useAdminData, type AdminIntake, type BookingStatus } from "@/lib/admin";
 import { cn } from "@/lib/utils";
 
-const ACTIVE: BookingStatus[] = ["PENDING_PAYMENT", "PAID", "SUBMITTED", "SENT"];
+const ACTIVE: BookingStatus[] = ["PENDING_PAYMENT", "PAID", "CHANGES_REQUESTED", "SUBMITTED", "SENT"];
 
 export function IntakesView() {
   const toast = useToast();

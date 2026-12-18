@@ -1,7 +1,7 @@
 "use client";
 
 import {
-  ArrowLeft, Ban, Check, CircleDollarSign, Download, FileText, History, Mail, MailPlus, Pause, Pencil, RotateCcw,
+  ArrowLeft, Ban, Check, CircleDollarSign, Download, FileText, History, Mail, MailCheck, MailPlus, Pause, Pencil, RotateCcw,
   Send, ShieldOff, Undo2, UploadCloud, BellRing,
 } from "lucide-react";
 import Link from "next/link";
@@ -29,7 +29,7 @@ import { formatBytes } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
 type Tab = "details" | "payments" | "documents" | "school" | "history";
-type Action = "resendPayment" | "resendSubmission" | "resendSchool" | "cancel" | "reopen" | "edit" | null;
+type Action = "resendPayment" | "resendSubmission" | "resendSchool" | "cancel" | "reopen" | "reviewAgain" | "edit" | null;
 
 export function BookingDetailView({ id }: { id: string }) {
   const toast = useToast();
@@ -92,9 +92,10 @@ export function BookingDetailView({ id }: { id: string }) {
         actions={
           <>
             {s === "PENDING_PAYMENT" && <Button variant="outline" onClick={() => setAction("resendPayment")}><MailPlus /> Resend payment email</Button>}
-            {s === "PAID" && <Button variant="outline" onClick={() => setAction("resendSubmission")}><MailPlus /> Resend upload link</Button>}
+            {s === "PAID" && <Button variant="outline" onClick={() => setAction("resendSubmission")}><MailPlus /> Resend review link</Button>}
+            {s === "CHANGES_REQUESTED" && <Button variant="primary" onClick={() => setAction("reviewAgain")}><MailCheck /> Ask to review again</Button>}
             {(s === "SUBMITTED" || s === "SENT") && <Button variant="outline" onClick={() => setAction("resendSchool")}><Send /> Resend to school</Button>}
-            {(s === "SUBMITTED" || s === "SENT") && <Button variant="outline" onClick={() => setAction("reopen")}><RotateCcw /> Reopen upload</Button>}
+            {(s === "SUBMITTED" || s === "SENT" || s === "CHANGES_REQUESTED") && <Button variant="outline" onClick={() => setAction("reopen")}><RotateCcw /> Ask for new documents</Button>}
             {live && !b.sensitiveClearedAt && <Button variant="outline" onClick={() => setAction("edit")}><Pencil /> Edit</Button>}
             {live && <Button variant="danger-outline" onClick={() => setAction("cancel")}><Ban /> Cancel booking</Button>}
           </>
@@ -102,6 +103,16 @@ export function BookingDetailView({ id }: { id: string }) {
       />
 
       <Progress b={b} />
+
+      {s === "CHANGES_REQUESTED" && latestSubmission?.rejectedAt && (
+        <Alert variant="error" title={`${b.firstName} reported a problem with the form`} className="mt-6">
+          <p className="whitespace-pre-line">&ldquo;{latestSubmission.rejectionReason}&rdquo;</p>
+          <p className="mt-2 text-[13px]">
+            Reported {dateTime(latestSubmission.rejectedAt)}. Contact the student{b.whatsapp ? ` (WhatsApp ${String(b.whatsapp)})` : ""}, fix what is needed
+            (Edit corrects details), then press <strong>Ask to review again</strong>. To have them give their documents again, use <strong>Ask for new documents</strong>.
+          </p>
+        </Alert>
+      )}
 
       {b.sensitiveClearedAt && (
         <Alert variant="info" title="Sensitive details cleared" className="mt-6">
@@ -140,17 +151,21 @@ export function BookingDetailView({ id }: { id: string }) {
         description={<p>{b.firstName} gets a new email with a fresh payment link. Links sent earlier keep working.</p>}
         run={() => adminApi("POST", `/bookings/${b.id}/resend-payment-email`)} onDone={done("Payment email sent")} />
       <ConfirmDialog open={action === "resendSubmission"} onClose={() => setAction(null)} icon={<MailPlus />}
-        title="Resend the upload link?" confirmLabel="Resend email"
-        description={<p>{b.firstName} gets the &ldquo;payment received&rdquo; email again, with the form and the upload link.</p>}
-        run={() => adminApi("POST", `/bookings/${b.id}/resend-submission-email`)} onDone={done("Upload link sent")} />
+        title="Resend the review link?" confirmLabel="Resend email"
+        description={<p>{b.firstName} gets the &ldquo;payment received&rdquo; email again, with the link to review and approve the registration form.</p>}
+        run={() => adminApi("POST", `/bookings/${b.id}/resend-submission-email`)} onDone={done("Review link sent")} />
       <ConfirmDialog open={action === "resendSchool"} onClose={() => setAction(null)} icon={<Send />}
         title="Send the documents to the school again?" confirmLabel="Schedule send"
         description={<p>The latest documents are sent to the school again, marked as &ldquo;Resent&rdquo;. It goes out after the usual short delay, so you can still hold it.</p>}
         run={() => adminApi("POST", `/bookings/${b.id}/resend-to-school`)} onDone={done("Send scheduled")} />
       <ReasonDialog open={action === "reopen"} onClose={() => setAction(null)} icon={<UploadCloud />}
-        title="Reopen the upload?" confirmLabel="Reopen upload" placeholder="For example: the passport scan is unreadable"
-        description={`${b.firstName} gets a new upload link and can send the documents again. The current documents stay on record.`}
-        run={(reason) => adminApi("POST", `/bookings/${b.id}/reopen-submission`, { reason })} onDone={done("Upload reopened")} />
+        title="Ask for new documents?" confirmLabel="Ask for new documents" placeholder="For example: the passport scan is unreadable"
+        description={`${b.firstName} gets a new review link and adds the passport, CoC and signature again, then approves the new form. Sends still waiting are skipped. The current documents stay on record.`}
+        run={(reason) => adminApi("POST", `/bookings/${b.id}/reopen-submission`, { reason })} onDone={done("New documents requested")} />
+      <ReasonDialog open={action === "reviewAgain"} onClose={() => setAction(null)} icon={<MailCheck />}
+        title="Ask the student to review again?" confirmLabel="Send review link" placeholder="For example: corrected the date of birth after a call"
+        description={`${b.firstName} gets a new link to check the form and approve it. The documents stay as they are. Your note goes in the history.`}
+        run={(reason) => adminApi("POST", `/bookings/${b.id}/review-again`, { reason })} onDone={done("Review link sent")} />
       <ReasonDialog open={action === "cancel"} onClose={() => setAction(null)} icon={<Ban />} danger
         title="Cancel this booking?" confirmLabel="Cancel booking" placeholder="For example: the student asked to withdraw"
         description="The student's links stop working and they get an email. A paid booking still needs a refund afterwards."
@@ -184,7 +199,7 @@ function Progress({ b }: { b: BookingDetail }) {
   const steps = [
     { label: "Booked", at: b.createdAt, Icon: FileText },
     { label: "Paid", at: b.paidAt, Icon: CircleDollarSign },
-    { label: "Documents in", at: b.submittedAt, Icon: UploadCloud },
+    { label: "Form approved", at: b.submittedAt, Icon: UploadCloud },
     { label: "Sent to school", at: b.sentAt, Icon: Send },
   ];
   const stopped = b.status === "CANCELLED" || b.status === "REFUNDED" || b.status === "EXPIRED";
@@ -340,14 +355,22 @@ function Documents({ b }: { b: BookingDetail }) {
     else toast({ kind: "error", title: "Could not open the file", body: r.message });
   }
   if (!b.submissions.length) {
-    return <Card><EmptyState icon={<UploadCloud />} title="No documents yet" body="The student uploads them after paying." /></Card>;
+    return <Card><EmptyState icon={<UploadCloud />} title="No documents" body="Bookings made before documents were taken at booking have none until the student adds them." /></Card>;
   }
   return (
     <div className="space-y-4">
       {[...b.submissions].sort((x, y) => y.attemptNo - x.attemptNo).map((sub) => (
         <Card key={sub.id} className={cn("overflow-hidden", sub.supersededAt && "opacity-75")}>
-          <CardHeader title={`Upload ${sub.attemptNo}`} description={`Sent ${dateTime(sub.submittedAt)}`}
-            actions={sub.supersededAt ? <Badge tone="neutral">Replaced</Badge> : <Badge tone="brand">Current</Badge>} />
+          <CardHeader title={`Documents ${sub.attemptNo}`}
+            description={[
+              `Given ${dateTime(sub.submittedAt)}`,
+              sub.signatureMethod && `signature ${sub.signatureMethod === "DRAWN" ? "drawn on the pad" : "uploaded as a photo"}`,
+            ].filter(Boolean).join(" · ")}
+            actions={<span className="flex flex-wrap gap-2">
+              {sub.approvedAt && <Badge tone="success">Form approved {shortDate(sub.approvedAt)}</Badge>}
+              {sub.rejectedAt && !sub.approvedAt && <Badge tone="danger">Problem reported</Badge>}
+              {sub.supersededAt ? <Badge tone="neutral">Replaced</Badge> : <Badge tone="brand">Current</Badge>}
+            </span>} />
           <ul className="divide-y divide-border">
             {sub.files.map((f) => (
               <li key={f.id} className="flex flex-wrap items-center gap-3 px-6 py-3.5">
