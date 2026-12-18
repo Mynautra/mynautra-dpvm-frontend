@@ -1,20 +1,22 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Check, Mail } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, FileUp, Mail } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { DOC_LABEL, DocStateBadge, type DocField } from "@/components/documents";
 import { LinkProblemCard, Loading, MissingToken } from "@/components/link-states";
+import { ReplaceDialog } from "@/components/review-view";
 import { StepBody } from "@/components/step-body";
 import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { api, linkProblem, type LinkProblem } from "@/lib/api";
 import { ALL_DETAIL_FIELDS, COMPANY_FIELDS, editPayload, type Values } from "@/lib/form-fields";
-import { checkChanged, STEPS, stepOf, type StepId } from "@/lib/steps";
-import type { EditDetails, Intake } from "@/lib/types";
+import { checkChanged, DETAIL_GROUPS, stepOf, type StepId } from "@/lib/steps";
+import type { DocStateEntry, EditDetails, Intake } from "@/lib/types";
 import { useLinkToken } from "@/lib/use-link-token";
 import { cn } from "@/lib/utils";
 
-const GROUPS = STEPS.filter((s) => s.id !== "review");
+const GROUPS = DETAIL_GROUPS;
 
 function toValues(d: EditDetails): Values {
   const v: Values = { intakeId: d.intake.id, alternativeIntakeId: d.alternativeIntake?.id ?? "" };
@@ -35,6 +37,9 @@ export function EditView() {
   const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
   const [busy, setBusy] = useState(false);
   const [index, setIndex] = useState(0);
+  const [documents, setDocuments] = useState<DocStateEntry[] | null>(null);
+  const [replace, setReplace] = useState<DocField | null>(null);
+  const [docNotice, setDocNotice] = useState<string | null>(null);
   const top = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -48,6 +53,7 @@ export function EditView() {
       for (const i of [r.data.intake, r.data.alternativeIntake]) if (i && !list.some((x) => x.id === i.id)) list.unshift(i);
       setIntakes(list);
       setEmail(r.data.email);
+      setDocuments(r.data.documents ?? null);
       const v = toValues(r.data);
       setOriginal(v);
       setValues(v);
@@ -110,7 +116,16 @@ export function EditView() {
   if (problem) return <Wrap><LinkProblemCard problem={problem.kind} message={problem.message} /></Wrap>;
   if (!original) return <Wrap><Loading /></Wrap>;
 
-  const group = GROUPS[index];
+  /** Reload the document states after a replacement. */
+  async function reloadDocuments(message: string) {
+    setReplace(null);
+    setDocNotice(message);
+    const r = await api<EditDetails>("GET", "/dpvm/edit", { token });
+    if (r.ok && r.data) setDocuments(r.data.documents ?? null);
+  }
+
+  const onDocs = Boolean(documents) && index === GROUPS.length;
+  const group = GROUPS[Math.min(index, GROUPS.length - 1)];
   const common = { values, errors, onChange: change };
 
   return (
@@ -132,10 +147,45 @@ export function EditView() {
               </button>
             </li>
           ))}
+          {documents && (
+            <li className="shrink-0">
+              <button type="button" onClick={() => go(GROUPS.length)} aria-current={onDocs ? "page" : undefined}
+                className={cn("flex w-full items-center gap-3 whitespace-nowrap rounded-xl px-3 py-2.5 text-left text-sm transition-colors",
+                  onDocs ? "bg-surface font-semibold text-navy shadow-soft ring-1 ring-border" : "text-ink-soft hover:bg-surface/70")}>
+                <FileUp className={cn("size-4 shrink-0", onDocs ? "text-brand-700" : "text-muted-foreground")} aria-hidden />
+                <span className="flex-1">Documents</span>
+              </button>
+            </li>
+          )}
         </ol>
       </nav>
 
       <div className="min-w-0">
+        {onDocs && documents ? (
+          <Card className="overflow-hidden">
+            <header className="flex items-start gap-4 border-b border-border px-5 py-5 sm:px-8 sm:py-6">
+              <span className="hidden size-11 shrink-0 place-items-center rounded-xl bg-brand-50 text-brand-700 sm:grid"><FileUp className="size-5" aria-hidden /></span>
+              <div>
+                <h2 className="text-xl font-semibold sm:text-[1.4rem]">Your documents</h2>
+                <p className="mt-1 text-sm text-muted-foreground">Replace a file if you sent the wrong one. Each file is checked again.</p>
+              </div>
+            </header>
+            <ul className="divide-y divide-border">
+              {documents.map((x) => (
+                <li key={x.field} className="flex items-center justify-between gap-3 px-5 py-4 sm:px-8">
+                  <div className="min-w-0">
+                    <p className="truncate text-sm font-medium">{DOC_LABEL[x.field]}</p>
+                    <div className="mt-1"><DocStateBadge state={x.state} /></div>
+                  </div>
+                  <Button size="sm" variant={x.state === "REJECTED" || x.state === "MISSING" ? "primary" : "outline"} onClick={() => setReplace(x.field)}>
+                    {x.state === "MISSING" ? "Add" : "Replace"}
+                  </Button>
+                </li>
+              ))}
+            </ul>
+            {docNotice && <div className="px-5 pb-5 sm:px-8"><Alert variant="success">{docNotice}</Alert></div>}
+          </Card>
+        ) : (
         <Card className="overflow-hidden">
           <div key={group.id} className="animate-fade">
             <header className="flex items-start gap-4 border-b border-border px-5 py-5 sm:px-8 sm:py-6">
@@ -147,13 +197,13 @@ export function EditView() {
             </header>
             <form noValidate onSubmit={(e) => { e.preventDefault(); save(); }}>
               <div className="px-5 py-6 sm:px-8 sm:py-7">
-                <StepBody id={group.id as Exclude<StepId, "review">} intakes={intakes} withEmail={false} company={company} onToggleCompany={toggleCompany} {...common} />
+                <StepBody id={group.id } intakes={intakes} withEmail={false} company={company} onToggleCompany={toggleCompany} {...common} />
                 {message && <Alert variant={message.ok ? "success" : "error"} className="mt-6">{message.text}</Alert>}
               </div>
               <footer className="flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface-2 px-5 py-4 sm:px-8">
                 <div className="flex gap-1">
                   <Button variant="ghost" size="sm" disabled={index === 0} onClick={() => go(index - 1)}><ArrowLeft /> Previous</Button>
-                  <Button variant="ghost" size="sm" disabled={index === GROUPS.length - 1} onClick={() => go(index + 1)}>Next <ArrowRight /></Button>
+                  <Button variant="ghost" size="sm" disabled={index >= GROUPS.length - (documents ? 0 : 1)} onClick={() => go(index + 1)}>Next <ArrowRight /></Button>
                 </div>
                 <div className="flex items-center gap-3">
                   {changed.length > 0 && <span className="text-[13px] font-medium text-warning">{changed.length} unsaved {changed.length === 1 ? "change" : "changes"}</span>}
@@ -163,6 +213,10 @@ export function EditView() {
             </form>
           </div>
         </Card>
+        )}
+        {token && (
+          <ReplaceDialog field={replace} token={token} path="/dpvm/edit/documents" onClose={() => setReplace(null)} onDone={reloadDocuments} />
+        )}
         <p className="mt-4 text-center text-xs text-muted-foreground">When you are done, go back to your email and use the payment link.</p>
       </div>
     </div>

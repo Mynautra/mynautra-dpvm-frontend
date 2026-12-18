@@ -8,10 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Dialog } from "@/components/ui/dialog";
 import { adminApi, useAdminData, type AdminIntake, type BookingDetail } from "@/lib/admin";
 import { ALL_DETAIL_FIELDS, COMPANY_FIELDS, editPayload, type Values } from "@/lib/form-fields";
-import { checkChanged, STEPS, type StepId } from "@/lib/steps";
+import { checkChanged, DETAIL_GROUPS, type StepId } from "@/lib/steps";
 import type { Intake } from "@/lib/types";
 
-const GROUPS = STEPS.filter((s) => s.id !== "review");
+const GROUPS = DETAIL_GROUPS;
 
 function toValues(b: BookingDetail): Values {
   const v: Values = { intakeId: b.intake.id, alternativeIntakeId: b.alternativeIntake?.id ?? "" };
@@ -100,7 +100,7 @@ export function EditBookingSheet({ open, booking, onClose, onSaved }: {
               <g.Icon className="size-4 text-brand-700" aria-hidden /> {g.short}
             </h3>
             {g.id === "month" && !months.data ? <p className="text-sm text-muted-foreground">Loading months...</p> : (
-              <StepBody id={g.id as Exclude<StepId, "review">} intakes={intakes} withEmail={false} company={company} onToggleCompany={toggleCompany}
+              <StepBody id={g.id } intakes={intakes} withEmail={false} company={company} onToggleCompany={toggleCompany}
                 values={values} errors={errors} onChange={change} />
             )}
           </section>

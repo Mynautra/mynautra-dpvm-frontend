@@ -76,10 +76,11 @@ export function linkProblem(r: { status: number; message?: string }): LinkProble
   return null;
 }
 
-export async function downloadFilledForm(token: string): Promise<ApiResult<null>> {
+/** The generated registration form (PDF) for the review page, as an object URL. Revoke it when done. */
+export async function fetchReviewForm(token: string): Promise<ApiResult<string>> {
   let res: Response;
   try {
-    res = await fetch(`${BASE}/dpvm/submit/form`, { headers: { "X-DPVM-Token": token }, cache: "no-store" });
+    res = await fetch(`${BASE}/dpvm/review/form`, { headers: { "X-DPVM-Token": token }, cache: "no-store" });
   } catch {
     return failure(0, "We could not reach the server. Check your connection and try again.");
   }
@@ -93,10 +94,5 @@ export async function downloadFilledForm(token: string): Promise<ApiResult<null>
     return failure(res.status, message);
   }
   const url = URL.createObjectURL(await res.blob());
-  const a = Object.assign(document.createElement("a"), { href: url, download: "DPVM_Registration_Form.pdf" });
-  document.body.append(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
-  return { ok: true, status: 200, message: "", data: null, fieldErrors: {}, fileProblems: [], pagination: null };
+  return { ok: true, status: 200, message: "", data: url, fieldErrors: {}, fileProblems: [], pagination: null };
 }

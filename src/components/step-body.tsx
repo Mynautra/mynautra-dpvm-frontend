@@ -4,12 +4,12 @@ import { Pencil } from "lucide-react";
 import { CompanyPicker, FieldGrid, MonthPicker, PositionPicker, type Common } from "@/components/details-fields";
 import { COMPANY_FIELDS, POSITION_LABEL, sectionById, type Values } from "@/lib/form-fields";
 import { formatDate } from "@/lib/format";
-import { STEPS, youFields, type StepId } from "@/lib/steps";
+import { STEPS, youFields, type DetailStepId, type StepId } from "@/lib/steps";
 import type { Intake } from "@/lib/types";
 
 /** The fields of one step. Shared by the booking wizard and the edit page. */
 export function StepBody({ id, intakes, withEmail, company, onToggleCompany, ...common }: Common & {
-  id: Exclude<StepId, "review">;
+  id: DetailStepId;
   intakes: Intake[];
   withEmail: boolean;
   company: boolean;

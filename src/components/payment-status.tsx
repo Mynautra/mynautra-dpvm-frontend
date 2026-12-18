@@ -37,7 +37,7 @@ export function PaymentStatus() {
 
   const view = {
     PENDING: { icon: <Loader2 className="animate-spin" aria-hidden />, tone: "bg-brand-50 text-brand-700", title: "Confirming your payment...", body: "This usually takes a few seconds. Please keep this page open." },
-    PAID: { icon: <CheckCircle2 aria-hidden />, tone: "bg-success-50 text-success", title: "Payment received", body: "Your place is confirmed. Check your email for the next step: your link to download and send your registration form." },
+    PAID: { icon: <CheckCircle2 aria-hidden />, tone: "bg-success-50 text-success", title: "Payment received", body: "Your place is confirmed. We are filling in your registration form now. Check your email for the link to review and approve it." },
     FAILED: { icon: <XCircle aria-hidden />, tone: "bg-danger-50 text-danger", title: "This payment did not go through", body: "Use the payment link in your email to try again. You have not been charged for a failed payment." },
     SLOW: { icon: <Hourglass aria-hidden />, tone: "bg-blue-50 text-blue", title: "We are still confirming", body: "Your confirmation email will follow shortly. You can close this page." },
     UNKNOWN: { icon: <SearchX aria-hidden />, tone: "bg-surface-2 text-muted-foreground", title: "We could not find this payment", body: `If you paid, your confirmation email will arrive soon. Otherwise write to ${SUPPORT_EMAIL}.` },

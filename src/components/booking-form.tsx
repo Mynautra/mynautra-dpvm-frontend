@@ -1,7 +1,8 @@
 "use client";
 
-import { ArrowLeft, ArrowRight, Check, Lock, MailCheck } from "lucide-react";
+import { ArrowLeft, ArrowRight, Check, FileCheck2, Lock, MailCheck, Pencil } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
+import { checkDocFile, DOC_LABEL, DropZone, MAX_TOTAL_BYTES, SignatureInput, type SignatureValue } from "@/components/documents";
 import { Loading, StatusPanel } from "@/components/link-states";
 import { ReviewSummary, StepBody } from "@/components/step-body";
 import { Turnstile } from "@/components/turnstile";
@@ -9,6 +10,7 @@ import { Alert } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { api } from "@/lib/api";
+import { formatBytes } from "@/lib/format";
 import { SUPPORT_EMAIL } from "@/lib/config";
 import { ALL_DETAIL_FIELDS, bookingPayload, COMPANY_FIELDS, type Values } from "@/lib/form-fields";
 import { checkStep, STEPS, stepOf, type StepId } from "@/lib/steps";
@@ -18,6 +20,25 @@ import { cn } from "@/lib/utils";
 const EMPTY: Values = Object.fromEntries([...ALL_DETAIL_FIELDS, "intakeId", "alternativeIntakeId", "email"].map((k) => [k, ""]));
 
 type Outcome = { kind: "created" | "exists"; message: string; email: string };
+
+type Docs = { passport?: File; coc?: File; signature?: SignatureValue };
+
+/** What is missing or wrong on the documents and signature steps. */
+function checkDocs(id: StepId, docs: Docs): Record<string, string> {
+  const out: Record<string, string> = {};
+  if (id === "documents") {
+    for (const f of ["passport", "coc"] as const) {
+      const file = docs[f];
+      const problem = file ? checkDocFile(file) : f === "passport" ? "Add your passport data page" : "Add your Certificate of Competency";
+      if (problem) out[f] = problem;
+    }
+    const total = (docs.passport?.size ?? 0) + (docs.coc?.size ?? 0) + (docs.signature?.file.size ?? 0);
+    if (!Object.keys(out).length && total > MAX_TOTAL_BYTES)
+      out.coc = `Your files add up to ${formatBytes(total)}. Together they must be under ${formatBytes(MAX_TOTAL_BYTES)}.`;
+  }
+  if (id === "signature" && !docs.signature) out.signature = "Add your signature: draw it or upload a photo";
+  return out;
+}
 
 /**
  * The booking, as an eight-step wizard. Nothing is stored in the browser: the details live in memory
@@ -37,6 +58,7 @@ export function BookingForm() {
   const [loadFailed, setLoadFailed] = useState(false);
   const [values, setValues] = useState<Values>(EMPTY);
   const [company, setCompany] = useState(false);
+  const [docs, setDocs] = useState<Docs>({});
   const [declared, setDeclared] = useState<Record<DeclarationId, boolean>>({ certify: false, terms: false, consent: false });
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [formError, setFormError] = useState<string | null>(null);
@@ -76,6 +98,18 @@ export function BookingForm() {
     if (errors[name]) setErrors((e) => ({ ...e, [name]: "" }));
   };
 
+  const pickDoc = <K extends keyof Docs>(name: K, value: Docs[K]) => {
+    setDirty(true);
+    setDocs((d) => ({ ...d, [name]: value }));
+    setErrors((e) => {
+      const problem = name !== "signature" && value ? checkDocFile(value as File) : null;
+      return { ...e, [name]: problem ?? "" };
+    });
+  };
+
+  /** Every check of a step: typed details, or the files. */
+  const checkAt = (id: StepId) => ({ ...checkStep(id, values, opts), ...checkDocs(id, docs) });
+
   const toggleCompany = (on: boolean) => {
     setCompany(on);
     if (!on) {
@@ -96,7 +130,7 @@ export function BookingForm() {
   }
 
   function next() {
-    const found = checkStep(step.id, values, opts);
+    const found = checkAt(step.id);
     if (Object.keys(found).length) {
       setErrors(found);
       const first = Object.keys(found)[0];
@@ -116,7 +150,7 @@ export function BookingForm() {
     const target = STEPS.findIndex((s) => s.id === id);
     if (target <= index) return go(target);
     for (let i = index; i < target; i++) {
-      const found = checkStep(STEPS[i].id, values, opts);
+      const found = checkAt(STEPS[i].id);
       if (Object.keys(found).length) {
         setErrors(found);
         return go(i, Object.keys(found)[0]);
@@ -131,7 +165,7 @@ export function BookingForm() {
     setFormError(null);
     // Re-check every step: the student may have come back and cleared something
     for (let i = 0; i < STEPS.length - 1; i++) {
-      const found = checkStep(STEPS[i].id, values, opts);
+      const found = checkAt(STEPS[i].id);
       if (Object.keys(found).length) {
         setErrors(found);
         return go(i, Object.keys(found)[0]);
@@ -139,12 +173,20 @@ export function BookingForm() {
     }
     if (!allDeclared) return setFormError("Please tick all three declarations.");
     if (!captcha) return setFormError("Please complete the verification above.");
+    // One upload: the details as JSON, then the three files
+    const form = new FormData();
+    form.append("data", JSON.stringify({ ...bookingPayload(values), declared: allDeclared, turnstileToken: captcha }));
+    form.append("signatureMethod", docs.signature!.method);
+    form.append("passport", docs.passport!);
+    form.append("coc", docs.coc!);
+    form.append("signature", docs.signature!.file);
     setBusy(true);
-    const r = await api("POST", "/dpvm/bookings", { body: { ...bookingPayload(values), declared: allDeclared, turnstileToken: captcha } });
+    const r = await api("POST", "/dpvm/bookings", { form });
     setBusy(false);
     if (r.ok) return setOutcome({ kind: r.status === 201 ? "created" : "exists", message: r.message, email: values.email.trim() });
     setResetSignal((n) => n + 1);
     if (r.status === 429) return setFormError("You have tried too many times. Please wait a few minutes and try again.");
+    if (r.status === 413) return setFormError("Your files are too large to send. Please choose smaller ones.");
     const fields = Object.keys(r.fieldErrors);
     if (r.status === 400 && fields.length) {
       setErrors(r.fieldErrors);
@@ -161,7 +203,7 @@ export function BookingForm() {
           title={outcome.kind === "created" ? "Check your email" : "You are already booked"}>
           <p>{outcome.message} We sent your payment link to <strong className="text-foreground">{outcome.email}</strong>.</p>
           <ol className="mx-auto mt-6 grid max-w-md gap-2 text-left text-sm">
-            {["Open the email and pay to confirm your place", "We fill in your registration form for you", "Sign it and upload it with your CoC and passport"].map((t, i) => (
+            {["Open the email and pay to confirm your place", "We fill in your registration form and sign it with your signature", "Check the finished form and approve it: we send it to the school"].map((t, i) => (
               <li key={t} className="flex items-center gap-3 rounded-lg border border-border bg-surface-2 px-3 py-2.5 text-ink-soft">
                 <span className="grid size-6 shrink-0 place-items-center rounded-full bg-navy text-xs font-bold text-white">{i + 1}</span>{t}
               </li>
@@ -240,6 +282,7 @@ export function BookingForm() {
                 {step.id === "review" ? (
                   <div className="space-y-6">
                     <ReviewSummary values={values} intakes={intakes} company={company} onEdit={jump} />
+                    <DocsSummary docs={docs} onEdit={jump} />
                     <fieldset>
                       <legend className="text-[13.5px] font-semibold text-navy">Declaration <span className="text-danger" aria-hidden>*</span></legend>
                       <p className="mt-1 text-[13px] text-muted-foreground">We mark "Yes" for each of these on your registration form, so you will not have to answer them again.</p>
@@ -261,6 +304,19 @@ export function BookingForm() {
                     </fieldset>
                     <Turnstile onToken={setCaptcha} resetSignal={resetSignal} />
                   </div>
+                ) : step.id === "documents" ? (
+                  <div className="space-y-4">
+                    <DropZone field="passport" label={DOC_LABEL.passport} hint="The page with your photo. PDF, JPG or PNG, up to 5 MB"
+                      file={docs.passport} error={errors.passport} onPick={(f) => pickDoc("passport", f)} />
+                    <DropZone field="coc" label={DOC_LABEL.coc} hint="The certificate itself. PDF, JPG or PNG, up to 5 MB"
+                      file={docs.coc} error={errors.coc} onPick={(f) => pickDoc("coc", f)} />
+                    <p className="text-[13px] leading-relaxed text-muted-foreground">
+                      Make sure every corner is in the picture and the text is sharp. iPhone HEIC photos are not accepted: switch the camera to
+                      &ldquo;Most Compatible&rdquo; or share as JPG. We check every file for viruses before anyone opens it.
+                    </p>
+                  </div>
+                ) : step.id === "signature" ? (
+                  <SignatureInput value={docs.signature} error={errors.signature || undefined} onChange={(v) => pickDoc("signature", v)} />
                 ) : (
                   <StepBody id={step.id} intakes={intakes} withEmail company={company} onToggleCompany={toggleCompany} {...common} />
                 )}
@@ -285,6 +341,49 @@ export function BookingForm() {
           <Lock className="size-3.5" aria-hidden /> Your details are sent securely and only used for your registration.
         </p>
       </div>
+    </div>
+  );
+}
+
+/** The review step's documents panel: file names and the signature as it will appear. */
+function DocsSummary({ docs, onEdit }: { docs: Docs; onEdit: (id: StepId) => void }) {
+  const edit = (id: StepId) => (
+    <button type="button" onClick={() => onEdit(id)}
+      className="inline-flex items-center gap-1.5 rounded-md px-2 py-1 text-[13px] font-semibold text-blue hover:bg-blue-50">
+      <Pencil className="size-3.5" aria-hidden /> Edit
+    </button>
+  );
+  return (
+    <div className="grid gap-3 sm:grid-cols-2">
+      <section className="rounded-xl border border-border bg-surface-2/60">
+        <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-2.5">
+          <h3 className="text-sm font-semibold">Documents</h3>{edit("documents")}
+        </header>
+        <ul className="space-y-2 px-4 py-3.5">
+          {(["passport", "coc"] as const).map((f) => (
+            <li key={f} className="flex min-w-0 items-center gap-2.5 text-sm">
+              <FileCheck2 className="size-4 shrink-0 text-success" aria-hidden />
+              <span className="min-w-0">
+                <span className="block text-xs text-muted-foreground">{DOC_LABEL[f]}</span>
+                <span className="block truncate font-medium">{docs[f]?.name}</span>
+              </span>
+            </li>
+          ))}
+        </ul>
+      </section>
+      <section className="rounded-xl border border-border bg-surface-2/60">
+        <header className="flex items-center justify-between gap-3 border-b border-border px-4 py-2.5">
+          <h3 className="text-sm font-semibold">Signature</h3>{edit("signature")}
+        </header>
+        <div className="px-4 py-3.5">
+          {docs.signature && (
+            <span className="grid h-20 place-items-center overflow-hidden rounded-lg border border-border bg-white">
+              {/* eslint-disable-next-line @next/next/no-img-element */}
+              <img src={docs.signature.preview} alt="Your signature" className="max-h-full max-w-full object-contain p-1" />
+            </span>
+          )}
+        </div>
+      </section>
     </div>
   );
 }
